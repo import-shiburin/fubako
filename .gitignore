@@ -1,0 +1,14 @@
+# Build output
+/fubako
+/result
+/result-*
+
+# Local working state: databases, caches and message data never belong in git
+*.db
+*.db-shm
+*.db-wal
+/var/
+
+# Editor and OS debris
+.DS_Store
+*.swp

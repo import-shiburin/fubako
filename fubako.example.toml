@@ -1,0 +1,105 @@
+# fubako configuration. Every key is listed; unknown keys are an error.
+
+hostname = "mail.example.org"
+# IMAP hierarchy separator. Keep the one your clients know: Dovecot's
+# Maildir++ layout uses ".".
+hierarchy_separator = "/"
+recipient_delimiter = "+"
+
+[tls]
+# Reread when the files change.
+cert = "/etc/fubako/tls/tls.crt"
+key = "/etc/fubako/tls/tls.key"
+
+[listen]
+# Empty disables a listener. imap offers STARTTLS; imaps is implicit TLS.
+imap = ":143"
+imaps = ":993"
+# lmtp, auth and socketmap have no TLS or authentication: keep them on a
+# network only the MTA reaches.
+lmtp = ":24"
+managesieve = ":4190"
+auth = ":12345"
+socketmap = ":12346"
+# Addresses or CIDR ranges of proxies in front of imap, imaps and managesieve.
+# When set, those listeners take connections only from them, each starting
+# with a PROXY protocol header (v1 or v2) that names the client.
+proxy_trusted = []
+
+[storage]
+cache_dir = "/var/cache/fubako"
+cache_size = 1_073_741_824
+
+# Credentials come from the AWS default chain.
+[storage.s3]
+bucket = "mail"
+prefix = "fubako"
+region = "us-east-1"
+# For other S3 implementations:
+# endpoint = "https://s3.example.org"
+# path_style = true
+
+[limits]
+max_message_size = 104_857_600
+
+[sieve]
+# Runs before each user's script; see DESIGN.md.
+before = "/etc/fubako/before.sieve"
+# Where redirect actions are submitted; empty refuses scripts that redirect.
+redirect_smtp = ""
+max_script_size = 1_048_576
+
+[rspamd]
+# Empty disables spam learning.
+controller = "http://rspamd:11334"
+password_env = "FUBAKO_RSPAMD_PASSWORD"
+
+[[shard]]
+name = "main"
+driver = "sqlite"
+path = "/var/lib/fubako/main.db"
+replicate = true
+
+# [[shard]]
+# name = "pg1"
+# driver = "postgres"
+# dsn_env = "FUBAKO_PG1_DSN"
+
+[[account]]
+id = "0193f1c6-0000-7000-8000-000000000000" # fubako new-id
+name = "me@example.org"
+# shard = "main"  # required when there is more than one shard
+password = "$argon2id$v=19$m=65536,t=3,p=4$..." # fubako hash-password
+app_passwords = []
+addresses = ["me@example.org", "me@example.net"]
+send_as_any = false
+
+[[special_use]]
+name = "Sent"
+use = "\\Sent"
+
+[[special_use]]
+name = "Drafts"
+use = "\\Drafts"
+
+[[special_use]]
+name = "Junk"
+use = "\\Junk"
+expire_days = 30
+
+[[special_use]]
+name = "Trash"
+use = "\\Trash"
+expire_days = 30
+
+[[virtual]]
+name = "Virtual/All"
+special_use = "\\All"
+match = "all"
+exclude = ["Trash", "Trash/*", "Junk", "Junk/*", "Sent", "Sent/*"]
+
+[[virtual]]
+name = "Virtual/Flagged"
+special_use = "\\Flagged"
+match = "flagged"
+exclude = ["Trash", "Trash/*", "Junk", "Junk/*", "Sent", "Sent/*"]
