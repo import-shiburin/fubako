@@ -372,6 +372,9 @@ func (c *cache) fill(id string, r io.Reader) (*os.File, error) {
 	}
 	n, err := io.Copy(tmp, r)
 	if err == nil {
+		err = tmp.Sync() // openCache adopts whatever a power cut leaves under the final name
+	}
+	if err == nil {
 		err = tmp.Close()
 	} else {
 		tmp.Close()
